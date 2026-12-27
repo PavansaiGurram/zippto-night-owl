@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zippto | Night Owl</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f6;color:#173548;font:14px system-ui}main{max-width:1320px;margin:auto;padding:2vw}
+header,nav,.grid,.pair,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{background:#102e42;color:white;border-radius:14px;padding:18px 22px}h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:-.6px}h2{font-size:16px;margin-bottom:12px}small{color:#577084;font-size:12px}header small{color:#94e4d6}nav{margin:15px 0;flex-wrap:wrap}label{flex:1;font-size:12px;font-weight:600}select,button{border:1px solid #d3dfe3;background:white;color:inherit;border-radius:7px;padding:8px;cursor:pointer}select{display:block;width:100%;margin-top:4px}button:hover{color:#087567}nav button{align-self:end}.grid{display:grid;grid-template-columns:repeat(6,1fr)}article,section{background:white;border:1px solid #dbe6e8;border-radius:12px;padding:14px;min-width:0}b{display:block;font-size:clamp(16px,2vw,28px);margin-top:6px;letter-spacing:-.6px}.pair{align-items:stretch;margin:12px 0}.pair section{flex:1}.plot{display:flex;height:125px;align-items:end;gap:5px}.plot button{flex:1;min-width:0;padding:0;border:none;font-size:11px}.plot i{display:block;background:#188677;border-radius:4px 4px 0 0;margin:4px auto;width:83%}.plot button:hover i{background:#123f58}.city{display:grid;grid-template-columns:82px 1fr 65px;align-items:center;width:100%;border:none;text-align:left;padding:7px 0}.city span{background:#eff4f5}.city i{display:block;height:13px}.city strong{text-align:right}.bad{color:#b04625}.good{color:#007365}section{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:7px;text-align:right;white-space:nowrap;border-bottom:1px solid #edf1f3}td:first-child,th:first-child{text-align:left}th{color:#587184;font-weight:500}tr:hover{background:#eff8f7}p{margin-top:12px;font-size:12px;line-height:1.5}.row select{width:auto;margin:0}a{color:inherit} @media(max-width:820px){.grid{grid-template-columns:repeat(3,1fr)}.pair{flex-direction:column}header{flex-wrap:wrap}label{min-width:25%}article{padding:9px}}
+</style>
+<main><header><div><small>ZIPPTO &nbsp; / &nbsp; NIGHT OWL</small><h1>Delivery economics</h1></div><div>28 Sep – 22 Nov 2026<br><small>Delivered orders · IST · INR</small></div></header>
+<nav id="filters"></nav><div id="view">Loading deliveries…</div>
+<p>Night covers 00:00–03:59 IST. Repeat is the share of selected buyers with at least two selected orders. Contribution includes each order’s original share of store costs. GMV is before refunds. <a href="Night-Owl.pdf" target="_blank">Read the CFO memo ↗</a></p></main>
+<script>
+const $=id=>document.getElementById(id),fmt=(v,d=0)=>v.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}),cash=v=>'₹'+fmt(v,2),pct=v=>fmt(v*100,2)+'%',color=v=>v<0?'bad':'good';
+let data=[],dim=0,labels=['City','Week','Band','Hour','Experiment','Buyer','GMV','CM','On time','Store'],fields=[0,2,1,4,3,9];
+function stats(rows){
+ let g=0,c=0,t=0,r=0,b=new Map(),n=rows.length;
+ for(let x of rows){g+=+x[6];c+=+x[7];t+=+x[8];let k=b.get(x[5])||0;if(k===1)r++;b.set(x[5],k+1)}
+ return [n,g,g/n,c/n,r/b.size,t/n]
+}
+const names=['Orders','GMV','AOV','CM / order','Repeat','On time'],show=a=>[fmt(a[0]),'₹'+fmt(a[1]),cash(a[2]),cash(a[3]),pct(a[4]),pct(a[5])];
+function pick(i,v){$('f'+i).value=v;draw()}
+function resetAll(){for(let i of fields)$('f'+i).value=i===2?'Night':'';dim=0;draw()}
+function draw(){
+ let f=fields.map(i=>[i,$('f'+i).value]).filter(x=>x[1]),a=data.filter(x=>f.every(([i,v])=>x[i]===v));
+ if(!a.length){$('view').innerHTML='<section>No matching orders. Clear a filter or reset.</section>';return}
+ function group(i){let m=new Map();for(let x of a){if(!m.has(x[i]))m.set(x[i],[]);m.get(x[i]).push(x)}return [...m].sort(([x],[y])=>x.localeCompare(y,'en',{numeric:true})).map(([k,v])=>[k,stats(v)])}
+ let s=stats(a),w=group(1),cities=group(0).sort((a,b)=>b[1][3]-a[1][3]),max=Math.max(...w.map(x=>x[1][0])),scale=Math.max(...cities.map(x=>Math.abs(x[1][3])),.01);
+ $('view').innerHTML='<div class="grid">'+show(s).map((v,i)=>'<article><small>'+names[i]+'</small><b class="'+(i===3?color(s[3]):'')+'">'+v+'</b></article>').join('')+'</div><div class="pair"><section><h2>Orders by launch week</h2><div class="plot">'+w.map(([k,v])=>'<button onclick="pick(1,this.value)" value="'+k+'">'+fmt(v[0])+'<i style="height:'+84*v[0]/max+'px"></i>W'+k+'</button>').join('')+'</div></section><section><h2>Contribution per order · ₹</h2>'+cities.map(([k,v])=>'<button class="city" value="'+k+'" onclick="pick(0,this.value)">'+k+'<span><i style="background:'+(v[3]<0?'#ce643f':'#188677')+';width:'+100*Math.abs(v[3])/scale+'%"></i></span><strong class="'+color(v[3])+'">'+fmt(v[3],2)+'</strong></button>').join('')+'</section></div><section><div class="row"><h2>Breakdown</h2><small>Select a city or week above to filter</small><select aria-label="Breakdown" onchange="dim=+this.value;draw()">'+fields.map(i=>'<option value="'+i+'" '+(dim===i?'selected':'')+'>'+labels[i]+'</option>').join('')+'</select></div><table><tr>'+[labels[dim],...names].map(x=>'<th>'+x+'</th>').join('')+'</tr>'+group(dim).map(([k,v])=>'<tr><td>'+k+'</td>'+show(v).map((x,i)=>'<td class="'+(i===3?color(v[3]):'')+'">'+x+'</td>').join('')+'</tr>').join('')+'</table></section>'
+}
+async function load(){
+ const r=await fetch('dashboard.csv.gz');if(!r.ok)throw Error();
+ let bytes=await r.arrayBuffer(),raw=new Uint8Array(bytes)[0]===31?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text():new TextDecoder().decode(bytes);
+ data=raw.trim().split(/\r?\n/).slice(1).map(x=>x.split(','));
+ if(data.length!==173726)throw Error();
+ $('filters').innerHTML=fields.map(i=>'<label>'+labels[i]+'<select id="f'+i+'" onchange="draw()"><option value="">All</option>'+[...new Set(data.map(x=>x[i]))].sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).map(x=>'<option value="'+x+'">'+(i===3?x.padStart(2,'0')+':00':x.replace('_',' '))+'</option>').join('')+'</select></label>').join('')+'<button onclick="resetAll()">Reset</button>';resetAll()
+}
+load().catch(()=>{$('view').textContent='Could not load the order data. Please refresh in a current browser.'})
+</script></html>
+

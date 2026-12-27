@@ -1,0 +1,13 @@
+Q,Answer,SQLite
+1,316981,select delivered from audit
+2,Bengaluru 32123771.74 / Mumbai 29164027.49 / Gurugram 17017372.66 / Hyderabad 16815852.52,"select city,round(sum(gmv-refund),2) net from orders group by city order by net desc"
+3,16.89,"select round(100*avg(band='Night'),3) pct from orders"
+4,Day 575.3 / Night 475.08,"select band,round(avg(gmv),2) aov from orders group by band"
+5,Day 66.58 / Night 80.31,"select band,round(100*avg(ontime),2) pct from orders group by band"
+6,Day 97.17 / Night -21.52,"select band,round(avg(cm),2) margin from orders group by band"
+7,Hyderabad -52.14,"select city,round(avg(cm),2) margin from orders where band='Night' group by city order by avg(cm) limit 1"
+8,85.72,"select round(100*avg(k>=2),2) pct from (select count(*) k from orders where band='Night' group by customer_id)"
+9,Day 1.81 / Night 2.719,"select band,round(100*sum(refund)/sum(gmv),3) pct from orders group by band"
+10,3702,select duplicates from audit
+11,102224,select utc from audit
+12,0.65013 0.74671 14.85,"with x as (select users.grp,1.0*count(order_id)/count(distinct users.customer_id) m from users left join (select * from orders where band='Night') using(customer_id) group by users.grp) select round(min(case when grp='control' then m end),5) control,round(max(case when grp='free_delivery' then m end),5) free,round(100*(sum(case when grp='free_delivery' then m else -m end)/sum(case when grp='control' then m else 0 end)),2) lift from x"
